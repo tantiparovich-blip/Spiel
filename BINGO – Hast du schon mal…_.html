@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<!-- saved from url=(0090)file:///C:/Users/TatjanaAntsiparovich/Downloads/ai-chat-code-2026-06-17T09-05-52-448Z.html -->
+<html lang="de"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BINGO – Hast du schon mal…?</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f3460 0%, #16213e 50%, #1a1a2e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        :root {
+            --yellow:   #ffd166;
+            --pink:     #ef476f;
+            --blue:     #118ab2;
+            --green:    #06d6a0;
+            --purple:   #9b5de5;
+            --orange:   #f4845f;
+            --teal:     #4cc9f0;
+            --lavender: #c77dff;
+            --lime:     #b5e48c;
+            --red:      #e63946;
+            --mint:     #80ffdb;
+            --coral:    #ff6b6b;
+        }
+
+        /* ── HEADER ── */
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: white;
+            font-size: 2.2em;
+            text-shadow: 2px 2px 12px rgba(0,0,0,0.5);
+            margin-bottom: 6px;
+        }
+
+        .header p {
+            color: rgba(255,255,255,0.7);
+            font-size: 0.95em;
+        }
+
+        /* ── MAIN LAYOUT ── */
+        .main {
+            display: grid;
+            grid-template-columns: 1fr 280px;
+            gap: 24px;
+            width: 100%;
+            max-width: 1100px;
+            align-items: start;
+        }
+
+        /* ── BINGO BOARD ── */
+        .board-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .cell {
+            border-radius: 14px;
+            padding: 14px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(.34,1.56,.64,1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 90px;
+            position: relative;
+            user-select: none;
+        }
+
+        .cell:hover:not(.marked):not(.free) {
+            transform: scale(1.06) translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.35);
+        }
+
+        .cell .emoji {
+            font-size: 1.6em;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .cell .verb {
+            font-size: 0.75em;
+            font-weight: 700;
+            color: #1a1a2e;
+            line-height: 1.3;
+        }
+
+        .cell.free {
+            background: var(--yellow) !important;
+            cursor: default;
+        }
+
+        .cell.free .verb {
+            font-size: 1em;
+            font-weight: 800;
+        }
+
+        .cell.marked {
+            opacity: 0.35;
+            transform: scale(0.92);
+            box-shadow: none;
+        }
+
+        .cell.marked::after {
+            content: '✓';
+            position: absolute;
+            font-size: 2.5em;
+            color: rgba(255,255,255,0.9);
+            font-weight: 900;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        }
+
+        .cell.bingo-line {
+            animation: pulse 0.6s ease infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { box-shadow: 0 0 0 0 rgba(255,209,102,0.7); }
+            to   { box-shadow: 0 0 0 12px rgba(255,209,102,0); }
+        }
+
+        /* ── BOTTOM CONTROLS ── */
+        .controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 10px 24px;
+            border-radius: 24px;
+            border: none;
+            font-size: 0.95em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-reset {
+            background: var(--teal);
+            color: #1a1a2e;
+        }
+
+        .btn-reset:hover { background: #3ab8e0; transform: scale(1.04); }
+
+        .btn-shuffle {
+            background: var(--purple);
+            color: white;
+        }
+
+        .btn-shuffle:hover { background: #8a4fd4; transform: scale(1.04); }
+
+        .score-display {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            padding: 8px 20px;
+            color: white;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        /* ── BINGO MESSAGE ── */
+        .bingo-msg {
+            text-align: center;
+            font-size: 1.8em;
+            font-weight: 800;
+            color: var(--yellow);
+            min-height: 44px;
+            text-shadow: 0 2px 12px rgba(255,209,102,0.5);
+            animation: none;
+        }
+
+        .bingo-msg.show {
+            animation: popIn 0.5s cubic-bezier(.34,1.56,.64,1);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to   { transform: scale(1);   opacity: 1; }
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 18px 20px;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.3);
+        }
+
+        .card h3 {
+            font-size: 1em;
+            color: #1a1a2e;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .step {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin: 6px 0;
+            font-size: 0.85em;
+            color: #2d2d2d;
+            line-height: 1.4;
+        }
+
+        .step strong { color: #0f3460; }
+
+        /* STRUCTURE PILLS */
+        .pill-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .pill {
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 0.82em;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        .pill-blue   { background: #e3f2fd; color: #0d47a1; }
+        .pill-pink   { background: #fce4ec; color: #880e4f; }
+        .pill-green  { background: #e8f5e9; color: #1b5e20; }
+        .pill-purple { background: #f3e5f5; color: #4a148c; }
+
+        /* EXAMPLE BOX */
+        .ex {
+            border-left: 3px solid var(--teal);
+            padding: 7px 12px;
+            background: #f0fdfc;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.82em;
+            color: #2d2d2d;
+            margin: 5px 0;
+            line-height: 1.4;
+        }
+
+        .ex em { color: #118ab2; font-style: normal; font-weight: 700; }
+
+        /* LEGEND */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.78em;
+            color: rgba(255,255,255,0.75);
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        /* CONFETTI */
+        .confetti-piece {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            animation: confettiFall linear forwards;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        @keyframes confettiFall {
+            0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        @media (max-width: 900px) {
+            .main { grid-template-columns: 1fr; }
+            .board { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+            .cell { min-height: 70px; padding: 10px 4px; }
+            .cell .emoji { font-size: 1.3em; }
+            .cell .verb { font-size: 0.68em; }
+            .header h1 { font-size: 1.6em; }
+        }
+
+        @media (max-width: 560px) {
+            .board { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+            .cell { min-height: 58px; padding: 6px 2px; border-radius: 10px; }
+            .cell .emoji { font-size: 1.1em; margin-bottom: 3px; }
+            .cell .verb { font-size: 0.62em; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🎯 BINGO – Hast du schon mal…?</h1>
+    <p>Frag deine Mitschüler und markiere die Felder!</p>
+</div>
+
+<div class="main">
+
+    <!-- ── BOARD ── -->
+    <div class="board-wrap">
+        <div class="board" id="board"><div class="cell" data-idx="0" style="background: var(--teal);"><span class="emoji">💻</span><span class="verb">ein Sabbatical machen</span></div><div class="cell" data-idx="1" style="background: var(--green);"><span class="emoji">🌍</span><span class="verb">in 3+ Ländern leben</span></div><div class="cell" data-idx="2" style="background: var(--lime);"><span class="emoji">🌱</span><span class="verb">einen Baum pflanzen</span></div><div class="cell" data-idx="3" style="background: var(--yellow);"><span class="emoji">✈️</span><span class="verb">alleine reisen</span></div><div class="cell" data-idx="4" style="background: var(--blue); color: white;"><span class="emoji">🚂</span><span class="verb">mit dem Zug durch Europa fahren</span></div><div class="cell" data-idx="5" style="background: var(--blue); color: white;"><span class="emoji">🏊</span><span class="verb">im Meer schwimmen</span></div><div class="cell" data-idx="6" style="background: var(--orange);"><span class="emoji">🔥</span><span class="verb">ein Lagerfeuer machen</span></div><div class="cell" data-idx="7" style="background: var(--orange);"><span class="emoji">🧗</span><span class="verb">klettern gehen</span></div><div class="cell" data-idx="8" style="background: var(--green);"><span class="emoji">🚴</span><span class="verb">eine Radtour machen</span></div><div class="cell" data-idx="9" style="background: var(--teal);"><span class="emoji">🌊</span><span class="verb">surfen lernen</span></div><div class="cell" data-idx="10" style="background: var(--lime);"><span class="emoji">🌿</span><span class="verb">vegan leben</span></div><div class="cell" data-idx="11" style="background: var(--pink); color: white;"><span class="emoji">🍣</span><span class="verb">rohen Fisch essen</span></div><div class="cell free" data-idx="12" style="background: var(--yellow);"><span class="emoji">⭐</span><span class="verb">FREI!</span></div><div class="cell" data-idx="13" style="background: var(--red); color: white;"><span class="emoji">🦅</span><span class="verb">fallschirmspringen</span></div><div class="cell" data-idx="14" style="background: var(--purple); color: white;"><span class="emoji">🎉</span><span class="verb">ein Fest mit 100 Leuten feiern</span></div><div class="cell" data-idx="15" style="background: var(--teal);"><span class="emoji">🎤</span><span class="verb">Karaoke singen</span></div><div class="cell" data-idx="16" style="background: var(--purple); color: white;"><span class="emoji">🎬</span><span class="verb">in einem Film mitspielen</span></div><div class="cell" data-idx="17" style="background: var(--lavender);"><span class="emoji">🎭</span><span class="verb">auf einer Bühne auftreten</span></div><div class="cell" data-idx="18" style="background: var(--orange);"><span class="emoji">🏆</span><span class="verb">an einem Triathlon teilnehmen</span></div><div class="cell" data-idx="19" style="background: var(--teal);"><span class="emoji">🏕️</span><span class="verb">zelten gehen</span></div><div class="cell" data-idx="20" style="background: var(--lavender);"><span class="emoji">🐕</span><span class="verb">ein Tier adoptieren</span></div><div class="cell" data-idx="21" style="background: var(--coral); color: white;"><span class="emoji">🤸</span><span class="verb">einen Salto machen</span></div><div class="cell" data-idx="22" style="background: var(--pink); color: white;"><span class="emoji">💔</span><span class="verb">Liebeskummer haben</span></div><div class="cell" data-idx="23" style="background: var(--yellow);"><span class="emoji">🎸</span><span class="verb">ein Instrument lernen</span></div><div class="cell" data-idx="24" style="background: var(--yellow);"><span class="emoji">🍳</span><span class="verb">für 10+ Personen kochen</span></div></div>
+
+        <div class="bingo-msg" id="bingoMsg"></div>
+
+        <div class="controls">
+            <button class="btn btn-reset" onclick="resetMarks()">🔄 Neu starten</button>
+            <span class="score-display" id="scoreDisplay">Markiert: 0</span>
+            <button class="btn btn-shuffle" onclick="shuffleBoard()">🔀 Mischen</button>
+        </div>
+    </div>
+
+    <!-- ── SIDEBAR ── -->
+    <div class="sidebar">
+
+        <div class="card">
+            <h3>📋 So geht's</h3>
+            <div class="step">1. Wähle ein Feld aus</div>
+            <div class="step">2. Frag einen Mitschüler die passende Frage</div>
+            <div class="step">3. Er/Sie sagt <strong>„Ja"</strong> → Feld markieren ✅</div>
+            <div class="step">4. <strong>5 in einer Reihe = BINGO! 🎉</strong><br><span style="font-size:0.85em;color:#666;">(waagerecht, senkrecht oder diagonal)</span></div>
+        </div>
+
+        <div class="card">
+            <h3>💬 Fragen &amp; Antworten</h3>
+            <div class="pill-row">
+                <div class="pill pill-blue">
+                    <strong>Perfekt:</strong><br>
+                    „Hast du schon mal … <em>gemacht/gegessen</em>?"<br>
+                    „Bist du schon mal … <em>gereist/gegangen</em>?"
+                </div>
+                <div class="pill pill-pink">
+                    <strong>Präteritum:</strong><br>
+                    „Wolltest / Musstest / Durftest du…?"<br>
+                    „Warst du schon mal…?"
+                </div>
+                <div class="pill pill-green">
+                    <strong>Antwort Ja:</strong><br>
+                    „Ja! Ich habe… / Ich bin… / Ich war…"
+                </div>
+                <div class="pill pill-purple">
+                    <strong>Antwort Nein:</strong><br>
+                    „Nein, noch nicht. Aber ich wollte schon lange!"
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>✏️ Beispiele</h3>
+            <div class="ex">„<em>Bist</em> du schon mal alleine <em>gereist</em>?"<br>„Ja! Ich bin letztes Jahr nach Portugal gereist."</div>
+            <div class="ex">„<em>Hast</em> du schon mal Karaoke <em>gesungen</em>?"<br>„Nein, aber ich <em>wollte</em> schon lange!"</div>
+            <div class="ex">„<em>Musstest</em> du als Kind früh aufstehen?"<br>„Ja, ich <em>musste</em> immer um 6 Uhr aufstehen. 😴"</div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   DATA – alle Felder mit Infinitiv
+══════════════════════════════════════════ */
+const allCells = [
+    { emoji:'✈️',  verb:'alleine reisen',              color:'var(--yellow)'  },
+    { emoji:'🎤',  verb:'Karaoke singen',               color:'var(--teal)'    },
+    { emoji:'🔥',  verb:'ein Lagerfeuer machen',        color:'var(--orange)'  },
+    { emoji:'🚴',  verb:'eine Radtour machen',          color:'var(--green)'   },
+    { emoji:'🌱',  verb:'einen Baum pflanzen',          color:'var(--lime)'    },
+    { emoji:'💔',  verb:'Liebeskummer haben',           color:'var(--pink)'    },
+    { emoji:'🐕',  verb:'ein Tier adoptieren',          color:'var(--lavender)'},
+    { emoji:'💻',  verb:'ein Sabbatical machen',        color:'var(--teal)'    },
+    { emoji:'🏊',  verb:'im Meer schwimmen',            color:'var(--blue)'    },
+    { emoji:'🎉',  verb:'ein Fest mit 100 Leuten feiern', color:'var(--purple)'},
+    { emoji:'🤸',  verb:'einen Salto machen',           color:'var(--coral)'   },
+    { emoji:'🌿',  verb:'vegan leben',                  color:'var(--lime)'    },
+    { emoji:'🏆',  verb:'an einem Triathlon teilnehmen',color:'var(--orange)'  },
+    { emoji:'🎸',  verb:'ein Instrument lernen',        color:'var(--yellow)'  },
+    { emoji:'🌍',  verb:'in 3+ Ländern leben',          color:'var(--green)'   },
+    { emoji:'🏕️',  verb:'zelten gehen',                 color:'var(--teal)'    },
+    { emoji:'🎬',  verb:'in einem Film mitspielen',     color:'var(--purple)'  },
+    { emoji:'🍣',  verb:'rohen Fisch essen',            color:'var(--pink)'    },
+    { emoji:'🚂',  verb:'mit dem Zug durch Europa fahren', color:'var(--blue)' },
+    { emoji:'🧗',  verb:'klettern gehen',               color:'var(--orange)'  },
+    { emoji:'🎭',  verb:'auf einer Bühne auftreten',    color:'var(--lavender)'},
+    { emoji:'🌊',  verb:'surfen lernen',                color:'var(--teal)'    },
+    { emoji:'🍳',  verb:'für 10+ Personen kochen',      color:'var(--yellow)'  },
+    { emoji:'🦅',  verb:'fallschirmspringen',           color:'var(--red)'     },
+];
+
+const FREE = { emoji:'⭐', verb:'FREI!', color:'var(--yellow)', free: true };
+
+let boardData   = [];
+let markedSet   = new Set();
+let bingoLines  = new Set();
+
+/* ══════════════════════════════════════════
+   INIT
+══════════════════════════════════════════ */
+function shuffleArr(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
+function shuffleBoard() {
+    markedSet.clear();
+    bingoLines.clear();
+    document.getElementById('bingoMsg').textContent = '';
+    document.getElementById('bingoMsg').classList.remove('show');
+
+    const picked = shuffleArr(allCells).slice(0, 24);
+    // Insert FREE in center (index 12)
+    picked.splice(12, 0, FREE);
+    boardData = picked;
+    renderBoard();
+    updateScore();
+}
+
+function renderBoard() {
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+
+    boardData.forEach((cell, idx) => {
+        const div = document.createElement('div');
+        div.className = 'cell' + (cell.free ? ' free' : '');
+        div.style.background = cell.color;
+
+        // Dark text for light colors, white for dark
+        const darkBg = ['var(--pink)','var(--purple)','var(--blue)','var(--red)','var(--coral)'];
+        if (darkBg.includes(cell.color)) {
+            div.querySelector && null;
+            div.style.color = 'white';
+        }
+
+        div.innerHTML = `<span class="emoji">${cell.emoji}</span><span class="verb">${cell.verb}</span>`;
+
+        if (cell.free) {
+            markedSet.add(idx);
+        } else {
+            div.onclick = () => toggleCell(div, idx);
+        }
+
+        if (markedSet.has(idx) && !cell.free) {
+            div.classList.add('marked');
+        }
+
+        div.dataset.idx = idx;
+        board.appendChild(div);
+    });
+}
+
+/* ══════════════════════════════════════════
+   TOGGLE
+══════════════════════════════════════════ */
+function toggleCell(div, idx) {
+    if (markedSet.has(idx)) {
+        markedSet.delete(idx);
+        div.classList.remove('marked');
+    } else {
+        markedSet.add(idx);
+        div.classList.add('marked');
+    }
+    updateScore();
+    checkBingo();
+}
+
+/* ══════════════════════════════════════════
+   SCORE
+══════════════════════════════════════════ */
+function updateScore() {
+    // Don't count FREE cell
+    const count = [...markedSet].filter(i => !boardData[i]?.free).length;
+    document.getElementById('scoreDisplay').textContent = `Markiert: ${count}`;
+}
+
+/* ══════════════════════════════════════════
+   BINGO CHECK (5×5)
+══════════════════════════════════════════ */
+function checkBingo() {
+    const size = 5;
+    const m = idx => markedSet.has(idx);
+    let newBingo = false;
+    let winLines = [];
+
+    // Rows
+    for (let r = 0; r < size; r++) {
+        const line = [0,1,2,3,4].map(c => r*size+c);
+        if (line.every(m)) { winLines.push(line); newBingo = true; }
+    }
+    // Cols
+    for (let c = 0; c < size; c++) {
+        const line = [0,1,2,3,4].map(r => r*size+c);
+        if (line.every(m)) { winLines.push(line); newBingo = true; }
+    }
+    // Diagonals
+    const d1 = [0,6,12,18,24];
+    const d2 = [4,8,12,16,20];
+    if (d1.every(m)) { winLines.push(d1); newBingo = true; }
+    if (d2.every(m)) { winLines.push(d2); newBingo = true; }
+
+    // Highlight winning cells
+    document.querySelectorAll('.cell').forEach(c => c.classList.remove('bingo-line'));
+    winLines.forEach(line => {
+        line.forEach(idx => {
+            const el = document.querySelector(`.cell[data-idx="${idx}"]`);
+            if (el) el.classList.add('bingo-line');
+        });
+    });
+
+    const msg = document.getElementById('bingoMsg');
+    if (newBingo) {
+        const msgs = [
+            '🎉 BINGO! Fantastisch!',
+            '🏆 BINGO! Wunderbar!',
+            '⭐ BINGO! Super gemacht!',
+            '🎊 BINGO! Klasse!',
+        ];
+        msg.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+        msg.classList.remove('show');
+        void msg.offsetWidth;
+        msg.classList.add('show');
+        launchConfetti();
+    } else {
+        msg.textContent = '';
+        msg.classList.remove('show');
+    }
+}
+
+/* ══════════════════════════════════════════
+   RESET
+══════════════════════════════════════════ */
+function resetMarks() {
+    markedSet.clear();
+    bingoLines.clear();
+    // Re-mark FREE
+    const freeIdx = boardData.findIndex(c => c.free);
+    if (freeIdx !== -1) markedSet.add(freeIdx);
+
+    document.querySelectorAll('.cell').forEach(c => {
+        c.classList.remove('marked', 'bingo-line');
+    });
+    document.getElementById('bingoMsg').textContent = '';
+    document.getElementById('bingoMsg').classList.remove('show');
+    updateScore();
+}
+
+/* ══════════════════════════════════════════
+   CONFETTI
+══════════════════════════════════════════ */
+function launchConfetti() {
+    const colors = ['#ffd166','#ef476f','#06d6a0','#118ab2','#9b5de5','#f4845f','#4cc9f0'];
+    for (let i = 0; i < 60; i++) {
+        setTimeout(() => {
+            const el = document.createElement('div');
+            el.className = 'confetti-piece';
+            el.style.left     = Math.random() * 100 + 'vw';
+            el.style.top      = '-20px';
+            el.style.background = colors[Math.floor(Math.random() * colors.length)];
+            el.style.width    = (Math.random() * 10 + 6) + 'px';
+            el.style.height   = (Math.random() * 10 + 6) + 'px';
+            el.style.animationDuration = (Math.random() * 2 + 2) + 's';
+            el.style.animationDelay   = Math.random() * 0.5 + 's';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 4000);
+        }, i * 30);
+    }
+}
+
+/* ══════════════════════════════════════════
+   START
+══════════════════════════════════════════ */
+shuffleBoard();
+</script>
+
+</body></html>
